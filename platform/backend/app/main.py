@@ -16,6 +16,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="HITL Platform", version="0.1.0", lifespan=lifespan)
 
+# Register routes
+from app.routes.ingest import router as ingest_router
+
+app.include_router(ingest_router)
+
 
 @app.get("/health")
 async def health():
