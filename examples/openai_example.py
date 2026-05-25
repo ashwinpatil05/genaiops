@@ -34,7 +34,7 @@ handle = instrument(
 # Normal OpenAI usage — no changes needed
 client = openai.OpenAI()
 response = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="gpt-3.5-turbo",
     messages=[{"role": "user", "content": "Explain recursion in one sentence."}],
 )
 

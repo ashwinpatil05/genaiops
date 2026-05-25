@@ -33,7 +33,7 @@ handle = instrument(
 )
 
 # Normal LangChain usage — no changes needed
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0)
 response = llm.invoke([HumanMessage(content="What are the three laws of robotics?")])
 
 print("Response:", response.content)
