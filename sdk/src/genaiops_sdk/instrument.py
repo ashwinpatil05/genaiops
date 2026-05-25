@@ -57,14 +57,12 @@ def instrument(
     common_attrs = {"app.name": cfg.app_name, **cfg.attributes}
     provider.add_span_processor(CommonAttributesSpanProcessor(common_attrs))
 
-    # 2. PII redaction (optional)
-    if cfg.redact_pii:
-        from genaiops_sdk.redact import RedactionSpanProcessor
-
-        provider.add_span_processor(RedactionSpanProcessor(cfg.redaction_patterns))
-
-    # 3. Exporters
-    for proc in build_processors(cfg.exporters):
+    # 2. Exporters (with optional PII redaction wrapping each exporter)
+    for proc in build_processors(
+        cfg.exporters,
+        redact_pii=cfg.redact_pii,
+        redaction_patterns=cfg.redaction_patterns,
+    ):
         provider.add_span_processor(proc)
 
     trace.set_tracer_provider(provider)
