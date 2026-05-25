@@ -35,39 +35,59 @@ Plus:
 
 You instrument once. The destinations are config, not code.
 
-## Quickstart (after building v0)
+## Quickstart
 
 ```bash
-# 1. start the stack
+# 1. Start Postgres + Phoenix
 make up
 
-# 2. set up the platform backend
-cd platform/backend && pip install -e ".[dev]" && alembic upgrade head
-uvicorn app.main:app --reload     # localhost:8000
+# 2. Backend (terminal 1)
+make backend-install
+make backend-migrate
+make backend-run                   # localhost:8000
 
-# 3. set up the platform frontend (in another terminal)
-cd platform/frontend && npm install && npm run dev    # localhost:5173
+# 3. Frontend (terminal 2)
+make frontend-install
+make frontend-run                  # localhost:5173
 
-# 4. install the SDK
-cd sdk && pip install -e ".[langchain,openai,dev]"
+# 4. Install the SDK
+make sdk-install
 
-# 5. run the example agent (in another terminal)
-export OPENAI_API_KEY=...
-export HITL_API_KEY=dev-key
+# 5. Run the example agent (terminal 3)
+export OPENAI_API_KEY=sk-...
 python examples/langchain_example.py
 
-# 6. see the trace in two places
-open http://localhost:6006        # Phoenix
-open http://localhost:5173        # HITL UI
+# 6. See the trace in two places
+open http://localhost:6006         # Phoenix — observability
+open http://localhost:5173         # HITL UI — annotation
 
-# 7. annotate the trace in the HITL UI, then export
+# 7. Annotate in the HITL UI, then export
 cd platform/backend
-python -m app.export --out /tmp/traces.jsonl
+python -m app.export --out traces.jsonl
+cat traces.jsonl | python -m json.tool   # inspect
+
+# 8. Shut down
+make down
 ```
+
+## Export CLI
+
+```bash
+cd platform/backend
+
+# Export all annotated traces
+python -m app.export --out traces.jsonl
+
+# Filter by verdict or app
+python -m app.export --out good.jsonl --verdict thumbs_up
+python -m app.export --out myapp.jsonl --app finance-research --limit 50
+```
+
+Output is newline-delimited JSON (one row per trace-annotation pair). See `specs/export-schema.md` for the full schema.
 
 ## Status
 
-v0 plan. Not yet built — see `CLAUDE.md` and `specs/v0-roadmap.md` for the build plan.
+v0 complete. See `specs/v0-roadmap.md` for the build history.
 
 ## Tech stack
 
