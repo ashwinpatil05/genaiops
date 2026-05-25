@@ -1,7 +1,7 @@
 .PHONY: up down ps logs db-psql \
         sdk-install sdk-test sdk-lint \
-        backend-install backend-migrate backend-run backend-test backend-lint \
-        frontend-install frontend-run \
+        backend-install backend-migrate backend-run backend-test backend-lint backend-up \
+        frontend-install frontend-run frontend-up \
         example-langchain example-openai
 
 # ─── Docker ──────────────────────────────────────────────────────────────
@@ -26,30 +26,33 @@ db-psql:
 # ─── SDK ─────────────────────────────────────────────────────────────────
 
 sdk-install:
-	cd sdk && pip install -e ".[langchain,openai,anthropic,dev]"
+	cd sdk && uv pip install -e ".[langchain,openai,anthropic,dev]" --python 3.12
+	uv pip install langchain-openai --python 3.12
 
 sdk-test:
-	cd sdk && pytest
+	cd sdk && uv run --python 3.12 pytest
 
 sdk-lint:
-	cd sdk && ruff check . && mypy src/genaiops_sdk
+	cd sdk && uv run --python 3.12 ruff check . && uv run --python 3.12 mypy src/genaiops_sdk
 
 # ─── Backend ─────────────────────────────────────────────────────────────
 
 backend-install:
-	cd platform/backend && pip install -e ".[dev]"
+	cd platform/backend && uv pip install -e ".[dev]" --python 3.12
 
 backend-migrate:
-	cd platform/backend && alembic upgrade head
+	cd platform/backend && uv run --python 3.12 alembic upgrade head
 
 backend-run:
-	cd platform/backend && uvicorn app.main:app --reload
+	cd platform/backend && uv run --python 3.12 uvicorn app.main:app --reload
+
+backend-up: up backend-install backend-migrate backend-run
 
 backend-test:
-	cd platform/backend && pytest
+	cd platform/backend && uv run --python 3.12 pytest
 
 backend-lint:
-	cd platform/backend && ruff check . && mypy app
+	cd platform/backend && uv run --python 3.12 ruff check . && uv run --python 3.12 mypy app
 
 # ─── Frontend ────────────────────────────────────────────────────────────
 
@@ -59,10 +62,12 @@ frontend-install:
 frontend-run:
 	cd platform/frontend && npm run dev
 
+frontend-up: frontend-install frontend-run
+
 # ─── Examples ────────────────────────────────────────────────────────────
 
 example-langchain:
-	python examples/langchain_example.py
+	uv run --python 3.12 examples/langchain_example.py
 
 example-openai:
-	python examples/openai_example.py
+	uv run --python 3.12 examples/openai_example.py
