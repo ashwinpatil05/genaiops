@@ -69,8 +69,10 @@ def instrument(
 
     trace.set_tracer_provider(provider)
 
-    # 4. Activate instrumentors (deferred to M3 — no-op for now)
-    activated: list = []
+    # 4. Activate OpenInference instrumentors
+    from genaiops_sdk.instrumentors import activate
+
+    activated = activate(cfg.frameworks, provider)
 
     log.info(
         "genaiops-sdk instrumented: frameworks=%s exporters=%d",
