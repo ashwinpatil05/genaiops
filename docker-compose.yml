@@ -1,0 +1,41 @@
+# docker-compose.yml — local dev for Postgres + Phoenix
+#
+# Only these two services run in Docker. The SDK, backend, and frontend
+# run directly on the Mac for fast iteration.
+
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: genaiops-postgres
+    environment:
+      POSTGRES_DB: genaiops
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - genaiops-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d genaiops"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  phoenix:
+    # Phoenix is Arize's open-source LLM observability tool.
+    # We run it locally as our "default observability target" so the multi-destination
+    # story is demonstrable end-to-end without depending on a SaaS account.
+    image: arizephoenix/phoenix:latest
+    container_name: genaiops-phoenix
+    ports:
+      - "6006:6006"     # web UI + OTLP/HTTP receiver
+      - "4317:4317"     # OTLP/gRPC (we don't use it in v0 but Phoenix exposes it)
+    environment:
+      PHOENIX_WORKING_DIR: /tmp/phoenix
+    volumes:
+      - genaiops-phoenix:/tmp/phoenix
+
+volumes:
+  genaiops-pgdata:
+  genaiops-phoenix:
