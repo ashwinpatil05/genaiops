@@ -19,9 +19,11 @@ app = FastAPI(title="HITL Platform", version="0.1.0", lifespan=lifespan)
 # Register routes
 from app.routes.ingest import router as ingest_router
 from app.routes.review import router as review_router
+from app.routes.feedback import router as feedback_router
 
 app.include_router(ingest_router)
 app.include_router(review_router)
+app.include_router(feedback_router)
 
 
 @app.get("/health")

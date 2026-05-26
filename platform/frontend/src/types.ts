@@ -62,3 +62,24 @@ export interface Taxonomy {
   verdict: string[];
   dimensions: Record<string, DimensionSpec>;
 }
+
+export interface AppConfig {
+  branding: {
+    appName: string;
+    logo: string | null;
+    primaryColor: string;
+  };
+  features: {
+    showCitations: boolean;
+    showSpanTree: boolean;
+    markdownResponse: boolean;
+    feedbackDashboard: boolean;
+  };
+  labels: {
+    verdictUp: string;
+    verdictDown: string;
+    verdictNeutral: string;
+    queueTitle: string;
+    feedbackTitle: string;
+  };
+}

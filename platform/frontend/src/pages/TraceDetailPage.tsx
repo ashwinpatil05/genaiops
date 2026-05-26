@@ -1,92 +1,111 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useTrace } from '../api/hooks';
-import { StatusBadge } from '../components/StatusBadge';
+import { useConfig } from '../hooks/useConfig';
+import { ResponseRenderer } from '../components/ResponseRenderer';
+import { CitationList } from '../components/CitationCard';
+import { FeedbackForm } from '../components/FeedbackForm';
 import { SpanTree } from '../components/SpanTree';
-import { AnnotationForm } from '../components/AnnotationForm';
-import { PriorAnnotations } from '../components/PriorAnnotations';
+import { extractCitations } from '../lib/extractCitations';
+import { unwrapLangChainJson } from '../lib/formatContent';
 
 export function TraceDetailPage() {
   const { traceId } = useParams<{ traceId: string }>();
   const { data: trace, isLoading, error } = useTrace(traceId!);
-  const [annotationSaved, setAnnotationSaved] = useState(false);
+  const config = useConfig();
+  const navigate = useNavigate();
+  const [feedbackDone, setFeedbackDone] = useState(false);
 
-  if (isLoading) return <p className="text-gray-500">Loading trace...</p>;
+  if (isLoading) {
+    return (
+      <div className="animate-pulse space-y-4">
+        <div className="h-4 bg-gray-200 rounded w-24" />
+        <div className="h-20 bg-gray-200 rounded" />
+        <div className="h-40 bg-gray-200 rounded" />
+      </div>
+    );
+  }
   if (error) return <p className="text-red-600">Error: {error.message}</p>;
   if (!trace) return <p className="text-gray-500">Trace not found.</p>;
 
-  const duration = trace.ended_at
-    ? ((new Date(trace.ended_at).getTime() - new Date(trace.started_at).getTime()) / 1000).toFixed(1)
-    : null;
+  const citations = extractCitations(trace.spans);
+  const userQuery = trace.user_query ? unwrapLangChainJson(trace.user_query) : null;
 
   return (
-    <div className="space-y-6">
-      <Link to="/queue" className="text-sm text-blue-600 hover:underline">
+    <div className="space-y-6 max-w-3xl mx-auto">
+      {/* Back link */}
+      <Link to="/queue" className="text-sm text-gray-500 hover:text-gray-700">
         ← Back to queue
       </Link>
 
-      {/* Trace Header */}
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-lg font-semibold font-mono">
-            {trace.trace_id.slice(0, 16)}…
-          </h1>
-          <StatusBadge status={trace.status} />
-          <span className="text-sm text-gray-500">{trace.annotation_status}</span>
-        </div>
-        <div className="text-sm text-gray-600 space-x-2">
-          <span>{new Date(trace.started_at).toLocaleString()}</span>
-          {duration && <span>· {duration}s</span>}
-          {trace.app_name && <span>· {trace.app_name}</span>}
-        </div>
+      {/* Timestamp + app */}
+      <div className="text-sm text-gray-500">
+        {new Date(trace.started_at).toLocaleString()}
+        {trace.app_name && <span className="ml-2">· {trace.app_name}</span>}
       </div>
 
-      {/* Query / Response */}
-      {(trace.user_query || trace.final_response) && (
-        <div className="border rounded-lg p-4 space-y-2 bg-gray-50">
-          {trace.user_query && (
-            <div>
-              <span className="text-xs font-medium text-gray-500 uppercase">User Query</span>
-              <p className="text-sm text-gray-800 whitespace-pre-wrap">{trace.user_query}</p>
-            </div>
-          )}
-          {trace.final_response && (
-            <div>
-              <span className="text-xs font-medium text-gray-500 uppercase">Final Response</span>
-              <p className="text-sm text-gray-800 whitespace-pre-wrap">{trace.final_response}</p>
-            </div>
-          )}
+      {/* User Query */}
+      {userQuery && (
+        <div className="bg-white border rounded-xl p-5">
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">Question</p>
+          <p className="text-gray-900 text-base">{userQuery}</p>
         </div>
       )}
 
-      {/* Span Tree */}
-      <div>
-        <h2 className="text-sm font-medium text-gray-700 mb-2">
-          Spans ({trace.spans.length})
-        </h2>
-        <SpanTree spans={trace.spans} />
-      </div>
+      {/* Agent Response */}
+      {trace.final_response && (
+        <div className="bg-white border rounded-xl p-5">
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">Response</p>
+          <ResponseRenderer content={trace.final_response} />
+        </div>
+      )}
 
-      {/* Annotation Form */}
-      <div className="border-t pt-6">
-        <h2 className="text-sm font-medium text-gray-700 mb-3">Annotate</h2>
-        {annotationSaved ? (
-          <div className="text-sm text-green-600">
-            Annotation saved.{' '}
-            <Link to="/queue" className="text-blue-600 hover:underline">
-              Back to queue
-            </Link>
+      {/* Citations */}
+      {config.features.showCitations && citations.length > 0 && (
+        <div className="bg-white border rounded-xl p-5">
+          <CitationList citations={citations} />
+        </div>
+      )}
+
+      {/* User input as context (when no retrieval citations) */}
+      {config.features.showCitations && citations.length === 0 && userQuery && trace.final_response && (
+        <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
+          <p className="text-xs font-medium text-blue-500 uppercase tracking-wide mb-1">Context</p>
+          <p className="text-sm text-blue-800">
+            Response generated from the user's question above.
+          </p>
+        </div>
+      )}
+
+      {/* Feedback Form */}
+      <div className="bg-white border rounded-xl p-5">
+        <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-3">Your Feedback</p>
+        {feedbackDone ? (
+          <div className="text-center py-4 space-y-3">
+            <p className="text-green-700 font-medium">Thank you for your feedback!</p>
+            <button
+              onClick={() => navigate('/queue')}
+              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Review Next →
+            </button>
           </div>
         ) : (
-          <AnnotationForm
-            traceId={traceId!}
-            onSuccess={() => setAnnotationSaved(true)}
-          />
+          <FeedbackForm traceId={traceId!} onSuccess={() => setFeedbackDone(true)} />
         )}
       </div>
 
-      {/* Prior Annotations */}
-      <PriorAnnotations traceId={traceId!} />
+      {/* Span Tree (developer mode) */}
+      {config.features.showSpanTree && (
+        <details className="bg-white border rounded-xl p-5">
+          <summary className="text-xs font-medium text-gray-400 uppercase tracking-wide cursor-pointer">
+            Span Tree ({trace.spans.length} spans)
+          </summary>
+          <div className="mt-3">
+            <SpanTree spans={trace.spans} />
+          </div>
+        </details>
+      )}
     </div>
   );
 }
