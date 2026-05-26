@@ -67,15 +67,6 @@ export function TraceDetailPage() {
         </div>
       )}
 
-      {/* User input as context (when no retrieval citations) */}
-      {config.features.showCitations && citations.length === 0 && userQuery && trace.final_response && (
-        <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
-          <p className="text-xs font-medium text-blue-500 uppercase tracking-wide mb-1">Context</p>
-          <p className="text-sm text-blue-800">
-            Response generated from the user's question above.
-          </p>
-        </div>
-      )}
 
       {/* Feedback Form */}
       <div className="bg-white border rounded-xl p-5">
