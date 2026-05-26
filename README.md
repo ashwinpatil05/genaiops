@@ -38,24 +38,26 @@ You instrument once. The destinations are config, not code.
 ## Quickstart
 
 ```bash
-# 1. Start Postgres + Phoenix
+# 0. Create venv + install everything
+make venv
+make sdk-install backend-install
+
+# 1. Set up env vars
+cp .env.example .env               # edit with your OPENAI_API_KEY
+source .env
+
+# 2. Start Postgres + Phoenix
 make up
 
-# 2. Backend (terminal 1)
-make backend-install
+# 3. Backend (terminal 1)
 make backend-migrate
 make backend-run                   # localhost:8000
 
-# 3. Frontend (terminal 2)
-make frontend-install
-make frontend-run                  # localhost:5173
-
-# 4. Install the SDK
-make sdk-install
+# 4. Frontend (terminal 2)
+make frontend-up                   # localhost:5173
 
 # 5. Run the example agent (terminal 3)
-export OPENAI_API_KEY=sk-...
-python examples/langchain_example.py
+make example-langchain
 
 # 6. See the trace in two places
 open http://localhost:6006         # Phoenix — observability
@@ -63,7 +65,7 @@ open http://localhost:5173         # HITL UI — annotation
 
 # 7. Annotate in the HITL UI, then export
 cd platform/backend
-python -m app.export --out traces.jsonl
+../../.venv/bin/python -m app.export --out traces.jsonl
 cat traces.jsonl | python -m json.tool   # inspect
 
 # 8. Shut down

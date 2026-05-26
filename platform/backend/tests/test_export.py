@@ -81,7 +81,7 @@ async def test_export_produces_jsonl(annotated_trace, tmp_path):
 
 async def test_export_filters_by_verdict(annotated_trace, tmp_path):
     out_path = str(tmp_path / "export.jsonl")
-    await export_traces(out_path, verdict="thumbs_down", app=None, limit=None)
+    await export_traces(out_path, verdict="thumbs_down", app="test-app", limit=None)
 
     with open(out_path) as f:
         lines = f.readlines()

@@ -1,8 +1,17 @@
-.PHONY: up down ps logs db-psql \
+.PHONY: up down ps logs db-psql venv \
         sdk-install sdk-test sdk-lint \
         backend-install backend-migrate backend-run backend-test backend-lint backend-up \
         frontend-install frontend-run frontend-up \
         example-langchain example-openai
+
+VENV := .venv
+UV := uv
+PYTHON := $(VENV)/bin/python
+
+# ─── Venv ──────────────────────────────────────────────────────────────
+
+venv:
+	$(UV) venv $(VENV) --python 3.12
 
 # ─── Docker ──────────────────────────────────────────────────────────────
 
@@ -25,34 +34,34 @@ db-psql:
 
 # ─── SDK ─────────────────────────────────────────────────────────────────
 
-sdk-install:
-	cd sdk && uv pip install -e ".[langchain,openai,anthropic,dev]" --python 3.12
-	uv pip install langchain-openai --python 3.12
+sdk-install: venv
+	$(UV) pip install -e "sdk/[langchain,openai,anthropic,dev]" -p $(VENV)
+	$(UV) pip install langchain-openai -p $(VENV)
 
 sdk-test:
-	cd sdk && uv run --python 3.12 pytest
+	cd sdk && $(CURDIR)/$(PYTHON) -m pytest
 
 sdk-lint:
-	cd sdk && uv run --python 3.12 ruff check . && uv run --python 3.12 mypy src/genaiops_sdk
+	cd sdk && $(CURDIR)/$(PYTHON) -m ruff check . && $(CURDIR)/$(PYTHON) -m mypy src/genaiops_sdk
 
 # ─── Backend ─────────────────────────────────────────────────────────────
 
-backend-install:
-	cd platform/backend && uv pip install -e ".[dev]" --python 3.12
+backend-install: venv
+	$(UV) pip install -e "platform/backend/[dev]" -p $(VENV)
 
 backend-migrate:
-	cd platform/backend && uv run --python 3.12 alembic upgrade head
+	cd platform/backend && $(CURDIR)/$(PYTHON) -m alembic upgrade head
 
 backend-run:
-	cd platform/backend && uv run --python 3.12 uvicorn app.main:app --reload
+	cd platform/backend && $(CURDIR)/$(PYTHON) -m uvicorn app.main:app --reload
 
 backend-up: up backend-install backend-migrate backend-run
 
 backend-test:
-	cd platform/backend && uv run --python 3.12 pytest
+	cd platform/backend && $(CURDIR)/$(PYTHON) -m pytest
 
 backend-lint:
-	cd platform/backend && uv run --python 3.12 ruff check . && uv run --python 3.12 mypy app
+	cd platform/backend && $(CURDIR)/$(PYTHON) -m ruff check . && $(CURDIR)/$(PYTHON) -m mypy app
 
 # ─── Frontend ────────────────────────────────────────────────────────────
 
@@ -67,7 +76,7 @@ frontend-up: frontend-install frontend-run
 # ─── Examples ────────────────────────────────────────────────────────────
 
 example-langchain:
-	uv run --python 3.12 examples/langchain_example.py
+	$(PYTHON) examples/langchain_example.py
 
 example-openai:
-	uv run --python 3.12 examples/openai_example.py
+	$(PYTHON) examples/openai_example.py
