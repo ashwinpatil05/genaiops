@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-langchain = ["openinference-instrumentation-langchain"]
+langchain = ["openinference-instrumentation-langchain", "langchain-openai"]
 openai = ["openinference-instrumentation-openai"]
 anthropic = ["openinference-instrumentation-anthropic"]
 dev = [

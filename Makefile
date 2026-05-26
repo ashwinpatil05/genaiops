@@ -36,7 +36,6 @@ db-psql:
 
 sdk-install: venv
 	$(UV) pip install -e "sdk/[langchain,openai,anthropic,dev]" -p $(VENV)
-	$(UV) pip install langchain-openai -p $(VENV)
 
 sdk-test:
 	cd sdk && $(CURDIR)/$(PYTHON) -m pytest
