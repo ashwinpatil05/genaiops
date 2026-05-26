@@ -14,11 +14,44 @@ export function unwrapLangChainJson(raw: string): string {
   }
 }
 
+/** Extract text from Google ADK event JSON structures. */
+function extractAdkText(record: Record<string, unknown>): string | null {
+  // ADK output: {content: {parts: [{text: "..."}]}, model_version: "...", ...}
+  // ADK input:  {new_message: {parts: [{text: "..."}]}, user_id: "...", ...}
+  const candidates = [record.content, record.new_message];
+  for (const candidate of candidates) {
+    const text = extractPartsText(candidate);
+    if (text) return text;
+  }
+  // ADK top-level parts: {parts: [{text: "..."}]}
+  const topText = extractPartsText(record);
+  if (topText) return topText;
+  return null;
+}
+
+function extractPartsText(obj: unknown): string | null {
+  if (!obj || typeof obj !== 'object') return null;
+  const rec = obj as Record<string, unknown>;
+  if (!Array.isArray(rec.parts)) return null;
+  const texts: string[] = [];
+  for (const part of rec.parts) {
+    if (part && typeof part === 'object') {
+      const p = part as Record<string, unknown>;
+      if (typeof p.text === 'string' && p.text) texts.push(p.text);
+    }
+  }
+  return texts.length > 0 ? texts.join('\n\n') : null;
+}
+
 function extractTextFromParsed(obj: unknown): string {
   if (typeof obj === 'string') return obj;
   if (!obj || typeof obj !== 'object') return String(obj ?? '');
 
   const record = obj as Record<string, unknown>;
+
+  // Google ADK event: {content: {parts: [{text: "..."}]}, ...} or {new_message: {parts: [{text: "..."}]}}
+  const adkText = extractAdkText(record);
+  if (adkText) return adkText;
 
   // LangChain message: {kwargs: {content: "..."}}
   if (record.kwargs && typeof record.kwargs === 'object') {

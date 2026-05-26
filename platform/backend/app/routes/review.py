@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import verify_token
@@ -60,9 +60,15 @@ async def get_queue(
     _token: str = Depends(verify_token),
 ) -> QueueResponse:
     """List unannotated traces, oldest first."""
+    # Only show traces that have meaningful content (not empty sub-agent traces)
+    has_content = or_(
+        (Trace.user_query.isnot(None)) & (Trace.user_query != ""),
+        (Trace.final_response.isnot(None)) & (Trace.final_response != ""),
+    )
     query = (
         select(Trace)
         .where(Trace.annotation_status == "unannotated")
+        .where(has_content)
         .order_by(Trace.ingested_at.asc())
         .limit(limit)
     )
@@ -75,7 +81,7 @@ async def get_queue(
     # Count total unannotated
     count_query = select(func.count()).select_from(Trace).where(
         Trace.annotation_status == "unannotated"
-    )
+    ).where(has_content)
     if app:
         count_query = count_query.where(Trace.app_name == app)
     count_result = await session.execute(count_query)
@@ -103,9 +109,14 @@ async def get_next(
     _token: str = Depends(verify_token),
 ):
     """Get the next unannotated trace (oldest), with full spans."""
+    has_content = or_(
+        (Trace.user_query.isnot(None)) & (Trace.user_query != ""),
+        (Trace.final_response.isnot(None)) & (Trace.final_response != ""),
+    )
     result = await session.execute(
         select(Trace)
         .where(Trace.annotation_status == "unannotated")
+        .where(has_content)
         .order_by(Trace.ingested_at.asc())
         .limit(1)
     )

@@ -63,6 +63,11 @@ async def ingest_traces(
                     existing.ended_at is None or trace_data["ended_at"] > existing.ended_at
                 ):
                     existing.ended_at = trace_data["ended_at"]
+                # Fill in user_query/final_response if previously empty
+                if not existing.user_query and trace_data["user_query"]:
+                    existing.user_query = trace_data["user_query"]
+                if not existing.final_response and trace_data["final_response"]:
+                    existing.final_response = trace_data["final_response"]
         else:
             trace = Trace(
                 trace_id=trace_id,
