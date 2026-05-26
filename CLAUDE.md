@@ -76,13 +76,16 @@ Things explicitly out of v0 scope:
 
 **Platform frontend (`platform/frontend/`):**
 - React 18 + TypeScript + Vite
-- Tailwind CSS, no component library
+- Tailwind CSS + `@tailwindcss/typography`, no component library
 - TanStack Query, React Router
-- No tests in v0 (deliberate asymmetry — backend is durable, UI evolves)
+- `react-markdown` + `remark-gfm` for response rendering
+- Config-driven UI via `public/config.json` (branding, features, labels)
+- No tests in v0/v0.1 (deliberate asymmetry — backend is durable, UI evolves)
 
 **Local dev:**
 - Postgres in Docker, plus Phoenix in Docker (for end-to-end testing the multi-destination story)
 - Backend + frontend run directly on Mac
+- `uv` for Python package management, Python 3.12
 - Makefile orchestrates common commands
 
 ## Repo layout
@@ -120,7 +123,15 @@ genaiops/
 │       └── (Vite + React project)
 ├── examples/
 │   ├── langchain_example.py     ← shows SDK usage in <20 lines
-│   └── openai_example.py
+│   ├── openai_example.py
+│   └── healthcare_adk/          ← multi-agent ADK example (6 agents, tools, RAG, DB)
+│       ├── agents.py            ← agent definitions (Triage + 5 specialists)
+│       ├── tools.py             ← patient records, labs, drugs, insurance, knowledge base
+│       ├── run.py               ← entry point with dual OTLP export
+│       ├── setup_db.py          ← seeds Postgres with sample data
+│       └── requirements.txt
+├── docs/
+│   └── citation-contract.md     ← how citations are extracted from OTel spans
 └── collector/                    ← optional reference OTel Collector config
     └── otel-collector.yaml
 ```
@@ -129,7 +140,7 @@ genaiops/
 
 **Read the spec before writing code.** Each milestone has a spec. The spec wins over code if they disagree.
 
-**One milestone at a time.** Milestones are in `specs/v0-roadmap.md`. Don't skip ahead.
+**One milestone at a time.** Milestones are in `specs/v0-roadmap.md` (v0) and `specs/v0.1-roadmap.md` (v0.1, complete). Don't skip ahead.
 
 **Test the backend, smoke-test the SDK, manually-test the UI.** Coverage isn't the metric — confidence is.
 
@@ -152,13 +163,24 @@ genaiops/
 You (the developer) can:
 
 1. `make up` to start Postgres + Phoenix in Docker
-2. `cd platform/backend && alembic upgrade head` to apply migrations
-3. `cd platform/backend && uvicorn app.main:app --reload` to start the HITL backend
-4. `cd platform/frontend && npm run dev` to start the React UI
-5. Run `python examples/langchain_example.py` — agent runs, traces flow to *both* Phoenix and HITL
+2. `make backend-migrate` to apply migrations
+3. `make backend-up` to start the HITL backend
+4. `make frontend-up` to start the React UI
+5. Run `make example-langchain` — agent runs, traces flow to *both* Phoenix and HITL
 6. Open `http://localhost:6006` (Phoenix) — see traces
 7. Open `http://localhost:5173` (HITL UI) — see the same traces in the queue
-8. Click into a trace in HITL, see spans (rendered from OpenInference attributes), submit an annotation
-9. Run `cd platform/backend && python -m app.export --out traces.jsonl` — get annotated traces
+8. Click into a trace in HITL, see formatted response + citations, submit feedback
+9. Run `cd platform/backend && ../../.venv/bin/python -m app.export --out traces.jsonl` — get annotated traces
 
 When all nine steps work, v0 is done. **The proof is that the same trace flows to two destinations from one `instrument()` call.** That's the whole architectural point.
+
+## v0.1 additions (complete)
+
+The HITL UI now supports:
+- **Business user review flow:** formatted markdown responses, citations from OTel spans, simple feedback form
+- **Config-driven UI:** `platform/frontend/public/config.json` controls branding, feature toggles, and labels
+- **Feedback Dashboard:** `/feedback` page for developers to see annotation stats and patterns
+- **Multi-agent support:** queue filters out empty sub-agent traces, unwraps ADK/LangChain JSON
+- **Healthcare example:** `examples/healthcare_adk/` — 6-agent system with tools, RAG, DB, dual OTLP export
+
+See `specs/v0.1-scope.md` and `specs/v0.1-roadmap.md` for full details.

@@ -113,7 +113,11 @@ For `final_response` (look at the root span's output):
 - `output.value`
 - `llm.output_messages.0.message.content`
 
-If none match, both fields are empty strings. The UI shows "(no query captured)" — not a fatal error, just a degraded display. We don't reject traces that don't follow OpenInference perfectly.
+If none match, both fields are empty strings. We don't reject traces that don't follow OpenInference perfectly.
+
+**Queue filtering (v0.1):** Traces with empty `user_query` AND empty `final_response` are excluded from the review queue. This prevents sub-agent traces (from multi-agent frameworks like Google ADK) from cluttering the business user's queue. The traces are still stored and accessible via direct URL.
+
+**Upsert backfill (v0.1):** When merging spans into an existing trace, if the existing `user_query` or `final_response` is empty but the new batch provides non-empty values, those fields are updated. This handles cases where the root span arrives in a later batch.
 
 ### Span kind mapping
 

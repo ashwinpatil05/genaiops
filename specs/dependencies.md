@@ -16,7 +16,7 @@ pydantic-settings >= 2.6
 ### Optional (extras per framework)
 ```toml
 [project.optional-dependencies]
-langchain = ["openinference-instrumentation-langchain"]
+langchain = ["openinference-instrumentation-langchain", "langchain-openai"]
 openai    = ["openinference-instrumentation-openai"]
 anthropic = ["openinference-instrumentation-anthropic"]
 dev = [
@@ -61,7 +61,9 @@ mypy >= 1.13
   "react": "^18.3",
   "react-dom": "^18.3",
   "react-router-dom": "^6.27",
-  "@tanstack/react-query": "^5.59"
+  "@tanstack/react-query": "^5.59",
+  "react-markdown": "^9.0",
+  "remark-gfm": "^4.0"
 }
 ```
 
@@ -72,6 +74,7 @@ mypy >= 1.13
   "vite": "^5.4",
   "@vitejs/plugin-react": "^4.3",
   "tailwindcss": "^3.4",
+  "@tailwindcss/typography": "^0.5",
   "postcss": "^8.4",
   "autoprefixer": "^10.4",
   "@types/react": "^18.3",
@@ -101,3 +104,17 @@ mypy >= 1.13
 - axios / ky — native fetch wrapped in 20 lines
 
 If any of these turns out to be needed: it's a v1 conversation.
+
+## Healthcare ADK Example (`examples/healthcare_adk/requirements.txt`)
+
+```
+google-adk>=1.0.0
+litellm>=1.60.0
+openinference-instrumentation-google-adk>=0.1.0
+opentelemetry-sdk>=1.27
+opentelemetry-exporter-otlp-proto-http>=1.27
+asyncpg>=0.30.0
+psycopg2-binary>=2.9.0
+```
+
+Installed separately: `uv pip install -r examples/healthcare_adk/requirements.txt -p .venv`

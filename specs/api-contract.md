@@ -14,11 +14,13 @@ OTLP/HTTP-protobuf endpoint. See `specs/otlp-ingestion.md` for the protocol deta
 
 Errors: 401 (auth), 400 (bad protobuf), 413 (>5MB).
 
+**Upsert behavior:** If a trace with the same `trace_id` already exists, new spans are merged (de-duped by `span_id`). If the existing trace has empty `user_query` or `final_response` but the new batch has non-empty values, those fields are backfilled.
+
 ## Review
 
 ### `GET /v1/queue`
 
-Returns a list of unannotated traces, oldest-first.
+Returns a list of unannotated traces, oldest-first. **Excludes traces with empty `user_query` AND empty `final_response`** (filters out sub-agent traces from multi-agent frameworks like ADK).
 
 Query: `?limit=50&app=optional-filter`
 
@@ -44,7 +46,7 @@ Response:
 
 ### `GET /v1/queue/next`
 
-Returns the next unannotated trace (oldest), with full spans. Used by "save and load next" flow.
+Returns the next unannotated trace (oldest) with content, with full spans. Used by "save and load next" flow. Same content filter as `/v1/queue`.
 
 Response: `200 OK` with full trace, or `204 No Content` if queue empty.
 
@@ -114,18 +116,69 @@ Response:
 }
 ```
 
+## Feedback (v0.1)
+
+### `GET /v1/feedback`
+
+Paginated list of annotated traces with their annotations. Used by the Feedback Dashboard.
+
+Query: `?limit=50&offset=0&app=optional-filter&verdict=optional-filter`
+
+Response:
+```json
+{
+  "items": [
+    {
+      "trace_id": "...",
+      "app_name": "...",
+      "user_query": "...",
+      "final_response": "...",
+      "started_at": "...",
+      "annotation": {
+        "annotation_id": "...",
+        "verdict": "thumbs_up",
+        "dimensions": {"factual_accuracy": 5},
+        "freeform_comment": "Good response",
+        "reviewer_id": "default-reviewer",
+        "created_at": "..."
+      }
+    }
+  ],
+  "total": 120
+}
+```
+
+### `GET /v1/feedback/stats`
+
+Summary statistics for annotated traces. Used by the Feedback Dashboard stats bar.
+
+Query: `?app=optional-filter`
+
+Response:
+```json
+{
+  "total": 120,
+  "thumbs_up": 85,
+  "thumbs_down": 25,
+  "neutral": 10,
+  "dimension_averages": {
+    "factual_accuracy": 3.8
+  }
+}
+```
+
 ## Health
 
 ### `GET /health`
 
 Returns `{"status": "ok", "db": "ok"}` if DB reachable. No auth.
 
-## Not in v0
+## Not yet implemented
 
 - Batch ingestion via JSON
 - OTLP/gRPC
 - Project-scoped URLs (`/projects/{id}/traces`)
 - WebSocket queue updates
 - Multi-reviewer routing endpoints
-- Export-via-API (export is CLI only in v0)
-- OIDC
+- Export-via-API (export is CLI only)
+- OIDC / real auth
