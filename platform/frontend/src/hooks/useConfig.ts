@@ -4,7 +4,7 @@ import type { AppConfig } from '../types';
 
 const DEFAULT_CONFIG: AppConfig = {
   branding: { appName: 'AI Review Portal', logo: null, primaryColor: '#2563eb' },
-  features: { showCitations: true, showSpanTree: false, markdownResponse: true, feedbackDashboard: true },
+  features: { showCitations: true, citationSources: ['retrieval', 'tool', 'metadata'], showSpanTree: false, markdownResponse: true, feedbackDashboard: true },
   labels: { verdictUp: 'Helpful', verdictDown: 'Not helpful', verdictNeutral: 'Unsure', queueTitle: 'Review Queue', feedbackTitle: 'Feedback Dashboard' },
 };
 

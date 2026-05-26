@@ -71,6 +71,7 @@ export interface AppConfig {
   };
   features: {
     showCitations: boolean;
+    citationSources: ('retrieval' | 'tool' | 'metadata')[];
     showSpanTree: boolean;
     markdownResponse: boolean;
     feedbackDashboard: boolean;

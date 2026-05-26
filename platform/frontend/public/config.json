@@ -6,6 +6,7 @@
   },
   "features": {
     "showCitations": true,
+    "citationSources": ["retrieval", "tool", "metadata"],
     "showSpanTree": false,
     "markdownResponse": true,
     "feedbackDashboard": true

@@ -28,7 +28,7 @@ export function TraceDetailPage() {
   if (error) return <p className="text-red-600">Error: {error.message}</p>;
   if (!trace) return <p className="text-gray-500">Trace not found.</p>;
 
-  const citations = extractCitations(trace.spans);
+  const citations = extractCitations(trace, config.features.citationSources);
   const userQuery = trace.user_query ? unwrapLangChainJson(trace.user_query) : null;
 
   return (
