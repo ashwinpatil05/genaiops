@@ -7,6 +7,7 @@ import { CitationList } from '../components/CitationCard';
 import { FeedbackForm } from '../components/FeedbackForm';
 import { SpanTree } from '../components/SpanTree';
 import { extractCitations } from '../lib/extractCitations';
+import { extractLlmContext } from '../lib/extractLlmContext';
 import { unwrapLangChainJson } from '../lib/formatContent';
 
 export function TraceDetailPage() {
@@ -29,6 +30,7 @@ export function TraceDetailPage() {
   if (!trace) return <p className="text-gray-500">Trace not found.</p>;
 
   const citations = extractCitations(trace, config.features.citationSources);
+  const llmContext = citations.length === 0 ? extractLlmContext(trace.spans) : [];
   const userQuery = trace.user_query ? unwrapLangChainJson(trace.user_query) : null;
 
   return (
@@ -64,6 +66,21 @@ export function TraceDetailPage() {
       {config.features.showCitations && citations.length > 0 && (
         <div className="bg-white border rounded-xl p-5">
           <CitationList citations={citations} />
+        </div>
+      )}
+
+      {/* LLM Context (shown when no citations — shows what was sent to the model) */}
+      {config.features.showCitations && citations.length === 0 && llmContext.length > 0 && (
+        <div className="bg-gray-50 border rounded-xl p-5">
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-3">Context sent to model</p>
+          <div className="space-y-2">
+            {llmContext.map((msg, i) => (
+              <div key={i} className="text-sm">
+                <span className="font-medium text-gray-500 capitalize">{msg.role}:</span>{' '}
+                <span className="text-gray-700 whitespace-pre-wrap">{msg.content}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
